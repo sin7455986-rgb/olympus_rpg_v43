@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>신화 패권: 올림푸스 왕국전 (v42 Full Live-Motion & Citizens Edition)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #182018; font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: pointer; touch-action: none; }
+
+  .hud-top {
+    position: fixed; top: 6px; left: 6px; right: 6px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+    z-index: 30; pointer-events: none;
+  }
+  .hud-card {
+    pointer-events: auto; background: rgba(18, 24, 34, 0.92);
+    border: 2px solid #d4af37; border-radius: 10px; padding: 5px 9px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.55); font-size: clamp(10px, 1.4vw, 12px);
+    max-width: calc(100vw - 140px);
+  }
+  .res-row { display: flex; flex-wrap: wrap; gap: 5px 9px; align-items: center; font-weight: bold; }
+  .btn-pill {
+    pointer-events: auto; background: linear-gradient(180deg, #3b4b6b, #232d42);
+    color: #fff; border: 1.5px solid #9bb4e8; border-radius: 999px;
+    padding: 4px 9px; font-size: clamp(10px, 1.3vw, 11.5px); font-weight: bold;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.45); white-space: nowrap;
+  }
+  .btn-pill:active { transform: scale(0.95); }
+  .btn-gold { background: linear-gradient(180deg, #f59e0b, #b45309); border-color: #fde68a; color: #fff; }
+  .btn-red { background: linear-gradient(180deg, #dc2626, #7f1d1d); border-color: #fca5a5; }
+  .btn-green { background: linear-gradient(180deg, #16a34a, #14532d); border-color: #86efac; }
+
+  .hud-right {
+    position: fixed; right: 6px; top: 72px;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+    z-index: 30; pointer-events: none;
+  }
+
+  .hud-bottom {
+    position: fixed; bottom: 6px; left: 6px; right: 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    z-index: 30; pointer-events: none;
+  }
+  .dock-bar {
+    pointer-events: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px;
+    background: rgba(18, 24, 34, 0.94); border: 2px solid #d4af37;
+    border-radius: 10px; padding: 4px 7px; max-width: 100%;
+  }
+  .action-bar { pointer-events: auto; display: flex; gap: 6px; align-items: center; }
+  .act-btn {
+    width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fde047;
+    background: radial-gradient(circle at 30% 30%, #ef4444, #7f1d1d); color: #fff;
+    font-weight: bold; font-size: 9.5px; line-height: 1.1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.6);
+  }
+  .act-btn.blue { background: radial-gradient(circle at 30% 30%, #3b82f6, #1e3a8a); border-color: #93c5fd; }
+  .act-btn.amber { background: radial-gradient(circle at 30% 30%, #f59e0b, #78350f); border-color: #fde68a; }
+  .act-btn.big { width: 52px; height: 52px; font-size: 10.5px; background: radial-gradient(circle at 30% 30%, #10b981, #065f46); border-color: #6ee7b7; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.74); display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+  .modal-bg.open { display: flex; }
+  .modal-box { background: #1e293b; border: 2.5px solid #d4af37; border-radius: 16px; width: 100%; max-width: 680px; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.75); }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #0f172a; border-bottom: 1.5px solid #475569; font-weight: bold; font-size: 14px; color: #fde047; }
+  .modal-body { padding: 12px; overflow-y: auto; font-size: 13px; line-height: 1.5; }
+  .grid-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .item-card { background: #0f172a; border: 1.5px solid #334155; border-radius: 10px; padding: 8px; text-align: center; }
+  .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.95); border: 1.5px solid #facc15; color: #fef08a; padding: 5px 14px; border-radius: 999px; font-size: 12px; font-weight: bold; z-index: 45; pointer-events: none; transition: opacity 0.3s; opacity: 0; max-width: 90vw; text-align: center; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<div class="toast" id="toast"></div>
+
+<!-- 상단 HUD -->
+<div class="hud-top">
+  <div class="hud-card" id="topLeftCard">
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin-bottom:2px;">
+      <span style="background:#b45309; padding:2px 6px; border-radius:6px; font-weight:bold;">👑 Lv.<span id="uiLv">1</span> 올림푸스 왕세자</span>
+      <span style="color:#fde047; font-weight:bold;">전투력 <span id="uiCp">1,250</span></span>
+      <span id="uiRealmBadge" style="background:#1d4ed8; padding:2px 6px; border-radius:6px;">🏰 올림푸스 왕국 성역</span>
+    </div>
+    <div class="res-row">
+      <span>💎 <span id="uiGem">600</span></span>
+      <span>🪵 <span id="uiWood">250</span></span>
+      <span>🪨 <span id="uiStone">200</span></span>
+      <span>🍖 <span id="uiMeat">200</span></span>
+      <span style="color:#86efac;">🗿 골렘방패: <span id="uiGolemHp">100%</span></span>
+    </div>
+    <div style="margin-top:2px; font-size:10px; color:#cbd5e1;">
+      왕자 HP: <span id="uiHpText">180/180</span> (왕실봉인 핸디캡 · 골렘 80% 흡수) | EXP: <span id="uiExpText">0/100</span>
+    </div>
+  </div>
+
+  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; pointer-events:none;">
+    <div style="display:flex; gap:4px;">
+      <button class="btn-pill" id="btnToggleTop" onclick="toggleTopHud()">▲ 상단접기</button>
+      <button class="btn-pill" id="btnCleanView" onclick="toggleCleanView()">👁️ 시야확보</button>
+    </div>
+    <div class="hud-card" id="siegeAlertCard" style="border-color:#ef4444; background:rgba(69,10,10,0.92); display:none;">
+      🚨 <b style="color:#fca5a5;">성문 보스 침공!</b> 성벽: <span id="uiGateHp">5000</span>
+    </div>
+  </div>
+</div>
+
+<!-- 우측 빠른 이동/전투 도구 -->
+<div class="hud-right" id="rightDock">
+  <button class="btn-pill btn-gold" onclick="teleportHome()">🏰 왕국 귀환</button>
+  <button class="btn-pill" onclick="openModal('realmModal')">🧭 8대 신화사냥터</button>
+  <button class="btn-pill btn-red" onclick="triggerBossInvasion()">👹 보스침공 발동</button>
+  <button class="btn-pill btn-green" id="btnAuto" onclick="toggleAutoHunt()">⚔️ 자동사냥: OFF</button>
+  <button class="btn-pill" onclick="repairGolem()">🔧 골렘수리(🪨30)</button>
+</div>
+
+<!-- 하단 원터치 접기 도크 & 액션 버튼 -->
+<div class="hud-bottom" id="bottomHud">
+  <div class="action-bar">
+    <button class="act-btn blue" onclick="useSkill('golemTaunt')">🗿<br>골렘도발</button>
+    <button class="act-btn amber" onclick="useSkill('royalSlash')">⚔️<br>왕실일섬</button>
+    <button class="act-btn" onclick="useSkill('olympusBolt')">⚡<br>제우스뢰격</button>
+    <button class="act-btn big" onclick="attemptCapture()">🎯<br>신수포획</button>
+    <button class="btn-pill btn-gold" id="btnToggleBottom" onclick="toggleBottomDock()">▼ 메뉴접기</button>
+  </div>
+
+  <div class="dock-bar" id="bottomDock">
+    <button class="btn-pill" onclick="openModal('dexModal')">📖 100대 도감(<span id="uiDexCount">0</span>/100)</button>
+    <button class="btn-pill" onclick="openModal('forgeModal')">⚒️ 스타포스(+<span id="uiStar">0</span>)</button>
+    <button class="btn-pill" onclick="openModal('kingdomModal')">🏛️ 영지·보급</button>
+    <button class="btn-pill" onclick="openModal('warModal')">🚩 25국 공성</button>
+    <button class="btn-pill" onclick="openModal('guideModal')">🦉 가이드·저장</button>
+  </div>
+</div>
+
+<!-- 모달 창들 -->
+<div class="modal-bg" id="realmModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🧭 올림푸스 & 3대 신화 8대 사냥터 대륙 (Lv.1 ~ Lv.100)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="realmList"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="dexModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>📖 100대 신화 몬스터 생태 도감 (Lv.1 ~ Lv.100)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body">
+      <p style="margin-bottom:8px; color:#cbd5e1;">성역(반경 900px) 밖 원거리 사냥터와 8대 차원 포탈에서 100종의 신수가 서식합니다. 체력이 50% 이하일 때 [🎯 신수포획]으로 동료로 삼을 수 있습니다.</p>
+      <div class="grid-list" id="dexGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="forgeModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>⚒️ 스타포스 장비 & 수호 골렘 코어 제련 (+1 ~ +25강)</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="forgeBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="kingdomModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🏛️ 왕국 영지 시설 & 보급 마차 관리</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="kingdomBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="warModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🚩 25개 라이벌 왕국 정식 원정 & 올림푸스 주신 결전</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body" id="warBody"></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="guideModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box">
+    <div class="modal-head"><span>🦉 아테나의 전략 가이드 & 진행도 백업</span><button class="btn-pill" onclick="closeModals()">닫기</button></div>
+    <div class="modal-body">
+      <div style="background:#0f172a; padding:10px; border-radius:10px; margin-bottom:10px;">
+        <b style="color:#fde047;">1. 32프레임 멀티 모션 & 생동감 엔진 (v42)</b><br>
+        왕세자(`hero_sheet.png`)와 태초의 수호 골렘(`golem_sheet.png`)은 4방향 보행과 근접 공격 모션을 프레임 단위로 재생하며, 왕국 시민 4종(벌목꾼·광부·근위병·상인)과 100종 몬스터 전원이 물리 탄성(호흡·바운스·돌진·히트플래시·흙먼지)으로 살아 움직입니다.<br><br>
+        <b style="color:#fde047;">2. 이동 및 사냥 조작법</b><br>
+        땅을 클릭/터치하면 왕세자와 골렘이 즉시 이동하고, <b>[🧭 8대 신화사냥터]</b>로 이동 후 <b>[⚔️ 자동사냥: OFF→ON]</b>을 켜면 자동으로 사냥합니다.<br><br>
+        <b style="color:#fde047;">3. 스프라이트 에셋 연동 상태</b><br>
+        <span id="spriteStatusText">이미지 에셋 로딩 확인 중...</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-pill btn-green" onclick="saveGame()">💾 브라우저 즉시 저장</button>
+        <button class="btn-pill btn-gold" onclick="exportSave()">📤 세이브 코드 복사</button>
+        <button class="btn-pill" onclick="importSave()">📥 세이브 코드 불러오기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+let CAM_ZOOM = 0.85;
+
+function updateViewport() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  CAM_ZOOM = Math.max(0.55, Math.min(0.92, Math.min(W / 1180, H / 760)));
+}
+updateViewport();
+window.addEventListener('resize', updateViewport);
+
+// ==========================================
+// 1. 전 에셋 스프라이트 로더 (32프레임 시트 + 시민 시트 + 100종 몬스터 시트)
+// ==========================================
+const SPRITES = {};
+const SPRITE_FILES = [
+  { key: 'hero_sheet', src: 'hero_sheet.png', chroma: 'none' },
+  { key: 'golem_sheet', src: 'golem_sheet.png', chroma: 'none' },
+  { key: 'citizens_sheet', src: 'citizens_sheet.png', chroma: 'none' },
+  { key: 'hero_prince', src: 'hero_prince.png', chroma: 'none' },
+  { key: 'pet_golem', src: 'pet_golem.png', chroma: 'none' },
+  { key: 'castle', src: 'castle_keep.png', chroma: 'none' },
+  { key: 'wagon', src: 'supply_wagon.png', chroma: 'none' },
+  { key: 'boss', src: 'boss_warlord.png', chroma: 'none' },
+  { key: 'oni', src: 'mob_oni.png', chroma: 'none' },
+  { key: 'minotaur', src: 'mob_minotaur.png', chroma: 'none' },
+  { key: 'monsters_all', src: 'sheet_monsters_all.png', chroma: 'green' },
+  { key: 'monsters_blue', src: 'sheet_monsters_blue.png', chroma: 'blue' },
+  { key: 'dragons', src: 'sheet_dragons.png', chroma: 'none' }
+];
+
+let loadedSheetCount = 0;
+function loadAllSprites() {
+  SPRITE_FILES.forEach(item => {
+    const img = new Image();
+    img.crossOrigin = 'Anonymous';
+    img.onload = () => {
+      if (item.chroma === 'none') {
+        SPRITES[item.key] = img;
+      } else {
+        try {
+          const off = document.createElement('canvas');
+          off.width = img.width; off.height = img.height;
+          const octx = off.getContext('2d');
+          octx.drawImage(img, 0, 0);
+          const idata = octx.getImageData(0, 0, off.width, off.height);
+          const d = idata.data;
+          const r0 = d[0], g0 = d[1], b0 = d[2];
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i+1], b = d[i+2];
+            if (Math.abs(r - r0) < 42 && Math.abs(g - g0) < 42 && Math.abs(b - b0) < 42) d[i+3] = 0;
+          }
+          octx.putImageData(idata, 0, 0);
+          SPRITES[item.key] = off;
+        } catch (e) {
+          SPRITES[item.key] = img;
+        }
+      }
+      loadedSheetCount++;
+      updateSpriteStatus();
+    };
+    img.onerror = () => { updateSpriteStatus(); };
+    img.src = item.src;
+  });
+}
+function updateSpriteStatus() {
+  const el = document.getElementById('spriteStatusText');
+  if (el) el.textContent = `연동된 고화질 스프라이트 에셋: ${loadedSheetCount} / ${SPRITE_FILES.length}개 활성화됨`;
+}
+loadAllSprites();
+
+// ==========================================
+// 2. 올림푸스 & 3대 신화 8대 사냥터 대륙 정의
+// ==========================================
+const REALMS = [
+  { id: 0, name: '아르카디아 평원', minLv: 1, maxLv: 10, bg: '#5a8f49', grid: '#4e7f3f', desc: '그리스 목가 초원 · 초원 수각류와 아기 신수 서식지', cx: 0, cy: 1550 },
+  { id: 1, name: '태백의 신단숲', minLv: 11, maxLv: 20, bg: '#3e6b48', grid: '#33593c', desc: '한국 영산 숲 · 산군 도깨비와 장승 토템의 영역', cx: 2200, cy: 1300 },
+  { id: 2, name: '에게해 폭풍해안', minLv: 21, maxLv: 35, bg: '#3b748c', grid: '#2f6075', desc: '그리스 폭풍 해안 · 뇌전 해룡과 미노타우로스 출몰', cx: -2200, cy: 1300 },
+  { id: 3, name: '이즈모 요괴협곡', minLv: 36, maxLv: 50, bg: '#5e496e', grid: '#4d3b5c', desc: '일본 신화 협곡 · 홍련 오니와 역병 사신의 소굴', cx: 2800, cy: -600 },
+  { id: 4, name: '백두 천지 설원', minLv: 51, maxLv: 65, bg: '#6c8ea8', grid: '#5b7b94', desc: '한국 만년 설원 · 수정 얼음골렘과 설산 거수', cx: -2800, cy: -600 },
+  { id: 5, name: '타르타로스 심연', minLv: 66, maxLv: 80, bg: '#47363b', grid: '#38292e', desc: '그리스 명계 심연 · 지옥 마수와 암흑 비룡의 땅', cx: 2200, cy: -2400 },
+  { id: 6, name: '용산 고룡의 화구', minLv: 81, maxLv: 95, bg: '#6e3b2e', grid: '#592e23', desc: '고대 용산 화구 · 산맥급 초대형 화산 고룡 서식', cx: -2200, cy: -2400 },
+  { id: 7, name: '올림푸스 천공신전', minLv: 96, maxLv: 100, bg: '#786c48', grid: '#635838', desc: '신들의 정상 · 5대 주신과 제우스 최종 결전지', cx: 0, cy: -3000 }
+];
+
+// ==========================================
+// 3. 100종 신화 몬스터 도감 데이터 (Lv.1 ~ Lv.100)
+// ==========================================
+const BASE_NAMES = [
+  '초원 풀슬라임','아기 수각류','갈기 들말','풀잎 애벌레','호박 도깨비','청동 투구충','뿔토끼 신수','단검 고블린','독침 말벌','사과 날개박쥐',
+  '태백 산도깨비','장승 바위토템','백모 아기여우','청동 방패오크','외뿔 초원뱀','질풍 랩터','숲정령 민들레','철퇴 보라오크','해골 낫사신','유니콘 천마',
+  '에게해 해룡','심해 아귀괴수','미노타우로스 전사','쌍뿔 쇄룡','바위 성벽거인','뇌전 청개구리','철갑 코뿔소','폭탄 날개박쥐','검투사 괴수','화염 지옥마',
+  '이즈모 적오니','흑익 텐구전사','삼단 별토템','얼음 바이킹','역병 부리사신','화염 비룡','자화 여왕비룡','수정 얼음골렘','황금 왕관두꺼비','광폭 도끼버서커',
+  '백두 빙결예티','천지 빙하해룡','만년설 거대코뿔소','백호 산군신수','청룡 수호비룡','빙결 수정거인','설산 뿔거수','천년 구미호','영산 해태신수','은빛 천공룡',
+  '타르타로스 케르베로스','심연 철퇴게','지옥 암흑기사','구두사 히드라','명계 대낫리치','심연 파괴자','폭군 디아블로스','암흑 폭풍룡','불멸 피닉스','심연 마왕장군',
+  '용산 화산고룡','마그마 쇄룡','천공 폭풍고룡','심해 장사룡','태고 암반거수','황금 이무기신','적염 파멸비룡','대지 수호거신','창공 뇌전고룡','용암 군주드래곤',
+  '아레스의 전차수','헤파이스토스 강철거인','아르테미스 은빛신록','아폴론 태양사자','헤르메스 질풍그리폰','디오니소스 광란야수','데메테르 대지거목','헤라 공작신수','아테나 지혜부엉이','포세이돈 심해리바이어던',
+  '하데스 명계삼두견','티탄 크로노스 거신','기간테스 산맥거인','티폰 백두사룡','에키드나 마수여왕','히페리온 태양거신','오케아노스 대양고룡','아틀라스 천공거인','프로메테우스 업화신수','제우스의 뇌전독수리',
+  '태초의 혼돈수','신화 창세백룡','삼계 파멸마룡','올림푸스 근위신장','천상 번개거신','영원불멸 황금룡','신살의 심연군주','천공의 제우스 화신','태초의 올림푸스 주신','신화 패권: 제우스'
+];
+
+const MONSTERS_100 = [];
+for (let i = 0; i < 100; i++) {
+  const lv = i + 1;
+  let sheet = 'monsters_all', col = i % 10, row = Math.floor(i / 10);
+  if (i >= 46 && i < 61) {
+    sheet = 'monsters_blue';
+    const idx = i - 46;
+    col = idx % 5; row = Math.floor(idx / 5);
+  } else if (i >= 61) {
+    sheet = 'dragons';
+    const idx = i - 61;
+    col = idx % 6; row = Math.floor(idx / 6);
+  }
+  const scale = lv <= 25 ? 0.92 : lv <= 60 ? 1.25 : lv <= 85 ? 1.65 : 2.15;
+  const maxHp = Math.floor(110 * Math.pow(1.078, lv - 1));
+  const atk = Math.floor(14 * Math.pow(1.068, lv - 1));
+  const def = Math.floor(4 * Math.pow(1.062, lv - 1));
+  MONSTERS_100.push({
+    id: i, lv, name: BASE_NAMES[i] || `신화 괴수 #${lv}`,
+    sheet, col, row, scale, maxHp, atk, def,
+    exp: Math.floor(25 * Math.pow(1.065, lv - 1)),
+    gem: Math.max(3, Math.floor(lv * 1.4)),
+    hue: (i * 37) % 360
+  });
+}
+
+// ==========================================
+// 4. 게임 상태 & 왕국 시민 4종 생태계
+// ==========================================
+const state = {
+  lv: 1, exp: 0, maxExp: 100,
+  hp: 180, maxHp: 180,
+  atk: 32, def: 8,
+  star: 0,
+  gem: 600, wood: 250, stone: 200, meat: 200,
+  golemHp: 1200, golemMaxHp: 1200, golemAtk: 48,
+  hero: { x: 0, y: 125, tx: 0, ty: 125, dir: 0, frame: 0, animT: 0, atkAnim: 0, flip: false, moving: false },
+  golem: { x: -65, y: 140, dir: 0, frame: 0, animT: 0, atkAnim: 0, flip: false, moving: false },
+  companions: [],
+  captured: {},
+  autoHunt: false,
+  cleanView: false,
+  topCollapsed: false,
+  bottomCollapsed: false,
+  activeRealm: 0,
+  gateHp: 5000, gateMaxHp: 5000,
+  invasionActive: false,
+  facilities: [
+    { id: 'sawmill', name: '제재소', lv: 1, x: -270, y: -90, res: 'wood', icon: '🪵' },
+    { id: 'quarry', name: '채석장', lv: 1, x: -270, y: -230, res: 'stone', icon: '🪨' },
+    { id: 'kitchen', name: '야외 주방', lv: 1, x: 270, y: -110, res: 'meat', icon: '🍖' },
+    { id: 'barracks', name: '왕실 훈련장', lv: 1, x: -260, y: 95, res: 'atk', icon: '🎯' }
+  ],
+  rivals: Array.from({ length: 25 }, (_, idx) => ({
+    id: idx + 1,
+    name: ['아테네 연방','스파르타 군단','테베 왕국','코린토스 상단','트로이 성채','고조선 왕조','부여 철기국','신라 화랑국','고구려 태왕국','백제 해상국','이즈모 신국','야마토 왕조','오와리 번국','사쓰마 무사단','에조 설국','크레타 미궁국','델포이 신탁국','마케도니아 제국','로도스 거신국','아르카디아 목국','타르타로스 군단','하데스 명계국','포세이돈 해국','아레스 전쟁국','올림푸스 근위대'][idx],
+    lv: (idx + 1) * 4,
+    conquered: false
+  })),
+  zeusDefeated: false
+};
+
+// 왕국 성역 내부를 살아 움직이는 시민 8명 (벌목꾼·광부·근위병·상인)
+const CITIZENS = [
+  { role: '벌목꾼', row: 0, colBase: 0, x: -250, y: -60, ax: -250, ay: -60, bx: -140, by: -30, toB: true, spd: 38, frame: 0, t: 0, flip: false },
+  { role: '벌목꾼', row: 0, colBase: 0, x: -180, y: -120, ax: -290, ay: -110, bx: -190, by: -50, toB: false, spd: 34, frame: 1, t: 0.3, flip: true },
+  { role: '광부', row: 0, colBase: 2, x: -250, y: -210, ax: -260, ay: -210, bx: -160, by: -180, toB: true, spd: 32, frame: 0, t: 0.1, flip: false },
+  { role: '광부', row: 0, colBase: 2, x: -200, y: -260, ax: -310, ay: -240, bx: -210, by: -260, toB: false, spd: 36, frame: 1, t: 0.4, flip: true },
+  { role: '근위병', row: 1, colBase: 0, x: -120, y: 290, ax: -320, ay: 310, bx: 320, by: 310, toB: true, spd: 46, frame: 0, t: 0.2, flip: false },
+  { role: '근위병', row: 1, colBase: 0, x: 350, y: -150, ax: 360, ay: -290, bx: 360, by: 260, toB: true, spd: 42, frame: 1, t: 0.5, flip: false },
+  { role: '상인', row: 1, colBase: 2, x: 220, y: 120, ax: 140, ay: 120, bx: 300, by: 160, toB: true, spd: 35, frame: 0, t: 0.15, flip: false },
+  { role: '상인', row: 1, colBase: 2, x: 250, y: -70, ax: 210, ay: -80, bx: 280, by: 60, toB: false, spd: 33, frame: 1, t: 0.35, flip: true }
+];
+
+let enemies = [];
+let dustParticles = [];
+let slashEffects = [];
+let floatingTexts = [];
+let selectedTarget = null;
+let skillCd = { golemTaunt: 0, royalSlash: 0, olympusBolt: 0 };
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+}
+
+// ==========================================
+// 5. 야생 사냥터 스폰 (100종 전원 개별 애니메이션 위상 부여)
+// ==========================================
+function spawnFieldMonsters() {
+  enemies = enemies.filter(e => e.isBossInvasion);
+  REALMS.forEach(r => {
+    for (let k = 0; k < 7; k++) {
+      const mIdx = Math.min(99, (r.minLv - 1) + Math.floor(Math.random() * (r.maxLv - r.minLv + 1)));
+      const proto = MONSTERS_100[mIdx];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 140 + Math.random() * 440;
+      let ex = r.cx + Math.cos(ang) * dist;
+      let ey = r.cy + Math.sin(ang) * dist;
+      if (Math.hypot(ex, ey) < 1100) ey = 1250 + Math.random() * 400;
+      enemies.push({
+        uid: Math.random(),
+        proto,
+        hp: proto.maxHp,
+        maxHp: proto.maxHp,
+        x: ex, y: ey,
+        homeX: ex, homeY: ey,
+        wanderAng: Math.random() * Math.PI * 2,
+        wanderTimer: Math.random() * 3,
+        animPhase: Math.random() * Math.PI * 2,
+        flip: Math.random() < 0.5,
+        hitFlash: 0,
+        lunge: 0,
+        atkTimer: 0,
+        isBossInvasion: false
+      });
+    }
+  });
+}
+spawnFieldMonsters();
+
+// ==========================================
+// 6. 성문 거대 보스 침공 이벤트
+// ==========================================
+function triggerBossInvasion() {
+  if (state.invasionActive) { showToast('이미 성문 침공 방어전이 진행 중입니다!'); return; }
+  state.invasionActive = true;
+  state.gateHp = state.gateMaxHp;
+  document.getElementById('siegeAlertCard').style.display = 'block';
+  const bossIdx = Math.min(99, Math.max(9, state.lv + 8));
+  const proto = MONSTERS_100[bossIdx];
+  enemies.push({
+    uid: 'boss_' + Date.now(),
+    proto: { ...proto, name: `[침공대장군] ${proto.name}`, scale: 2.3, maxHp: proto.maxHp * 3, atk: Math.floor(proto.atk * 1.4), gem: proto.gem * 5, exp: proto.exp * 4 },
+    hp: proto.maxHp * 3,
+    maxHp: proto.maxHp * 3,
+    x: 0, y: 760,
+    homeX: 0, homeY: 420,
+    wanderAng: 0, wanderTimer: 0,
+    animPhase: 0, flip: false, hitFlash: 0, lunge: 0,
+    atkTimer: 0,
+    isBossInvasion: true,
+    useBossSprite: true
+  });
+  for (let i = -1; i <= 1; i += 2) {
+    const subProto = MONSTERS_100[Math.max(0, bossIdx - 4)];
+    enemies.push({
+      uid: 'sub_' + i + '_' + Date.now(),
+      proto: subProto,
+      hp: subProto.maxHp,
+      maxHp: subProto.maxHp,
+      x: i * 115, y: 810,
+      homeX: i * 95, homeY: 440,
+      wanderAng: 0, wanderTimer: 0,
+      animPhase: i, flip: i > 0, hitFlash: 0, lunge: 0,
+      atkTimer: 0,
+      isBossInvasion: true
+    });
+  }
+  state.hero.tx = 0; state.hero.ty = 280;
+  showToast('🚨 성문 남쪽에서 거대 보스 침공 군단이 진격해 옵니다!');
+}
+
+// ==========================================
+// 7. 입력 및 전투 / 포획 / 스킬 시스템
+// ==========================================
+canvas.addEventListener('pointerdown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left;
+  const sy = e.clientY - rect.top;
+  const wx = (sx - W / 2) / CAM_ZOOM + state.hero.x;
+  const wy = (sy - H / 2) / CAM_ZOOM + state.hero.y;
+
+  if (Math.hypot(wx - 245, wy - 135) < 70) {
+    const rewardGem = 35 + state.lv * 3;
+    state.gem += rewardGem;
+    state.wood += 40; state.stone += 40; state.meat += 40;
+    addFloatText(245, 95, `+💎${rewardGem} 보급 회수!`, '#fde047');
+    showToast(`왕실 보급 마차에서 다이아 ${rewardGem}개와 자원을 회수했습니다!`);
+    return;
+  }
+
+  let clickedEnemy = null;
+  for (const en of enemies) {
+    if (Math.hypot(wx - en.x, wy - en.y) < 54 * en.proto.scale) {
+      clickedEnemy = en;
+      break;
+    }
+  }
+  if (clickedEnemy) {
+    selectedTarget = clickedEnemy;
+    state.hero.tx = clickedEnemy.x;
+    state.hero.ty = clickedEnemy.y - 48;
+    addFloatText(clickedEnemy.x, clickedEnemy.y - 45, '🎯 타겟 지정!', '#f87171');
+  } else {
+    selectedTarget = null;
+    state.hero.tx = wx;
+    state.hero.ty = wy;
+  }
+});
+
+function useSkill(type) {
+  if (skillCd[type] > 0) { showToast(`재사용 대기 중 (${skillCd[type].toFixed(1)}초)`); return; }
+  if (type === 'golemTaunt') {
+    skillCd.golemTaunt = 6;
+    state.golem.x = state.hero.x;
+    state.golem.y = state.hero.y + 38;
+    state.golem.atkAnim = 0.65;
+    state.golemHp = Math.min(state.golemMaxHp, state.golemHp + Math.floor(state.golemMaxHp * 0.25));
+    slashEffects.push({ x: state.golem.x, y: state.golem.y + 15, r: 120, color: '#38bdf8', life: 0.45 });
+    addFloatText(state.golem.x, state.golem.y - 50, '🗿 수호 골렘 도발 강타!', '#60a5fa');
+  } else if (type === 'royalSlash') {
+    skillCd.royalSlash = 4;
+    state.hero.atkAnim = 0.65;
+    slashEffects.push({ x: state.hero.x, y: state.hero.y, r: 165, color: '#facc15', life: 0.4 });
+    const dmg = Math.floor((state.atk + state.golemAtk) * 2.4);
+    let hit = 0;
+    enemies.forEach(en => {
+      if (Math.hypot(en.x - state.hero.x, en.y - state.hero.y) < 230) {
+        damageEnemy(en, dmg, '#facc15');
+        hit++;
+      }
+    });
+    addFloatText(state.hero.x, state.hero.y - 50, hit > 0 ? `⚔️ 왕실 일섬! (${hit}체 명중)` : '⚔️ 왕실 일섬!', '#fde047');
+  } else if (type === 'olympusBolt') {
+    skillCd.olympusBolt = 9;
+    const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.hero.x, en.y - state.hero.y) < 350);
+    if (!target) { showToast('주변 사정거리 내에 적이 없습니다.'); skillCd.olympusBolt = 0; return; }
+    state.hero.atkAnim = 0.65;
+    slashEffects.push({ x: target.x, y: target.y, r: 110, color: '#38bdf8', life: 0.5 });
+    const dmg = Math.floor((state.atk + state.golemAtk) * 4.2);
+    damageEnemy(target, dmg, '#38bdf8');
+    addFloatText(target.x, target.y - 60, `⚡ 제우스 뢰격 -${dmg}!`, '#38bdf8');
+  }
+}
+
+function attemptCapture() {
+  const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.hero.x, en.y - state.hero.y) < 250);
+  if (!target) { showToast('포획할 야생 몬스터를 먼저 클릭하거나 가까이 다가가세요!'); return; }
+  if (target.isBossInvasion) { showToast('성문 침공 보스는 포획할 수 없습니다!'); return; }
+  const ratio = target.hp / target.maxHp;
+  if (ratio > 0.5) {
+    showToast(`몬스터 체력이 너무 높습니다! (${Math.round(ratio * 100)}%) 50% 이하로 약화시키세요.`);
+    return;
+  }
+  const chance = Math.min(0.92, 0.45 + (0.5 - ratio));
+  if (Math.random() < chance) {
+    state.captured[target.proto.id] = (state.captured[target.proto.id] || 0) + 1;
+    if (state.companions.length < 3 && !state.companions.some(c => c.id === target.proto.id)) {
+      state.companions.push(target.proto);
+    }
+    addFloatText(target.x, target.y - 45, `✨ [${target.proto.name}] 포획 성공!`, '#4ade80');
+    showToast(`🎉 Lv.${target.proto.lv} ${target.proto.name} 포획 완료! 동행 파트너로 합류했습니다.`);
+    enemies = enemies.filter(e => e !== target);
+    if (selectedTarget === target) selectedTarget = null;
+  } else {
+    addFloatText(target.x, target.y - 45, '💨 포획 실패! 조금 더 약화시키세요', '#fca5a5');
+  }
+}
+
+function damageEnemy(en, rawDmg, color = '#fff') {
+  const finalDmg = Math.max(1, rawDmg - Math.floor(en.proto.def * 0.4));
+  en.hp -= finalDmg;
+  en.hitFlash = 0.18;
+  addFloatText(en.x + (Math.random() - 0.5) * 20, en.y - 30, `-${finalDmg}`, color);
+  if (en.hp <= 0) {
+    state.exp += en.proto.exp;
+    state.gem += en.proto.gem;
+    state.meat += 8 + en.proto.lv;
+    if (en.isBossInvasion) showToast(`🏆 침공 적장 [${en.proto.name}] 격퇴! 보석 +${en.proto.gem}`);
+    enemies = enemies.filter(e => e !== en);
+    if (selectedTarget === en) selectedTarget = null;
+    if (!enemies.some(e => e.isBossInvasion) && state.invasionActive) {
+      state.invasionActive = false;
+      document.getElementById('siegeAlertCard').style.display = 'none';
+      showToast('🎊 왕국 성문 침공 방어 성공! 평화가 찾아왔습니다.');
+    }
+    checkLevelUp();
+    if (enemies.filter(e => !e.isBossInvasion).length < 35) spawnFieldMonsters();
+  }
+}
+
+function checkLevelUp() {
+  while (state.exp >= state.maxExp && state.lv < 100) {
+    state.exp -= state.maxExp;
+    state.lv++;
+    state.maxExp = Math.floor(100 * Math.pow(1.13, state.lv - 1));
+    state.maxHp += 18;
+    state.hp = state.maxHp;
+    state.atk += 5;
+    state.def += 2;
+    state.golemMaxHp += 160;
+    state.golemHp = state.golemMaxHp;
+    state.golemAtk += 14;
+    showToast(`🆙 레벨 업! Lv.${state.lv} 달성! 태초의 수호 골렘이 더욱 강해졌습니다.`);
+  }
+}
+
+function repairGolem() {
+  if (state.stone < 30) { showToast('석재(🪨)가 30개 필요합니다.'); return; }
+  state.stone -= 30;
+  state.golemHp = state.golemMaxHp;
+  state.hp = state.maxHp;
+  showToast('🗿 태초의 수호 골렘 코어 수리 및 왕세자 체력 회복 완료!');
+}
+
+function teleportHome() {
+  state.hero.x = 0; state.hero.y = 125; state.hero.tx = 0; state.hero.ty = 125;
+  state.golem.x = -65; state.golem.y = 140;
+  state.autoHunt = false;
+  document.getElementById('btnAuto').textContent = '⚔️ 자동사냥: OFF';
+  showToast('🏰 평화로운 올림푸스 왕국 성역으로 귀환했습니다.');
+}
+
+function toggleAutoHunt() {
+  state.autoHunt = !state.autoHunt;
+  document.getElementById('btnAuto').textContent = `⚔️ 자동사냥: ${state.autoHunt ? 'ON' : 'OFF'}`;
+  if (state.autoHunt && Math.hypot(state.hero.x, state.hero.y) < 900) {
+    const r = REALMS[state.activeRealm];
+    state.hero.x = r.cx; state.hero.y = r.cy;
+    state.hero.tx = r.cx; state.hero.ty = r.cy;
+    state.golem.x = r.cx - 55; state.golem.y = r.cy + 20;
+    showToast(`🧭 [${r.name}] 사냥터로 자동 출정합니다!`);
+  }
+}
+
+// ==========================================
+// 8. 메인 업데이트 루프 (32프레임 + 시민 + 100종 몬스터 자율 배회/모션)
+// ==========================================
+let lastTime = performance.now();
+let prodTimer = 0;
+let globalClock = 0;
+
+function updateDirectionState(ent, dx, dy) {
+  if (Math.abs(dx) > Math.abs(dy)) {
+    ent.dir = 1; // East/West row
+    ent.flip = dx < 0;
+  } else {
+    ent.dir = dy < 0 ? 3 : 0; // North(3) or South(0)
+    ent.flip = false;
+  }
+}
+
+function update(dt) {
+  globalClock += dt;
+  Object.keys(skillCd).forEach(k => { if (skillCd[k] > 0) skillCd[k] = Math.max(0, skillCd[k] - dt); });
+
+  prodTimer += dt;
+  if (prodTimer >= 3) {
+    prodTimer = 0;
+    state.wood += state.facilities[0].lv * 6;
+    state.stone += state.facilities[1].lv * 5;
+    state.meat += state.facilities[2].lv * 6;
+  }
+
+  // 왕국 시민 4종 순찰·작업 업데이트
+  CITIZENS.forEach(c => {
+    const tx = c.toB ? c.bx : c.ax;
+    const ty = c.toB ? c.by : c.ay;
+    const cdx = tx - c.x, cdy = ty - c.y;
+    const cd = Math.hypot(cdx, cdy);
+    if (cd < 5) {
+      c.toB = !c.toB;
+    } else {
+      c.x += (cdx / cd) * c.spd * dt;
+      c.y += (cdy / cd) * c.spd * dt;
+      c.flip = cdx < 0;
+    }
+    c.t += dt;
+    if (c.t >= 0.24) {
+      c.t = 0;
+      c.frame = (c.frame + 1) % 2;
+    }
+  });
+
+  if (Math.hypot(state.hero.x, state.hero.y) < 900) {
+    document.getElementById('uiRealmBadge').textContent = '🏰 올림푸스 왕국 성역';
+  } else {
+    let nearest = REALMS[0], bestD = Infinity;
+    REALMS.forEach(r => {
+      const d = Math.hypot(state.hero.x - r.cx, state.hero.y - r.cy);
+      if (d < bestD) { bestD = d; nearest = r; }
+    });
+    state.activeRealm = nearest.id;
+    document.getElementById('uiRealmBadge').textContent = `🗺️ ${nearest.name}`;
+  }
+
+  if (state.autoHunt && (!selectedTarget || selectedTarget.hp <= 0)) {
+    let best = null, bestD = Infinity;
+    enemies.forEach(en => {
+      const d = Math.hypot(en.x - state.hero.x, en.y - state.hero.y);
+      if (d < bestD) { bestD = d; best = en; }
+    });
+    if (best) selectedTarget = best;
+  }
+
+  if (selectedTarget && selectedTarget.hp > 0) {
+    const d = Math.hypot(selectedTarget.x - state.hero.x, selectedTarget.y - state.hero.y);
+    if (d > 75) {
+      state.hero.tx = selectedTarget.x;
+      state.hero.ty = selectedTarget.y - 48;
+    }
+  }
+
+  // 주인공 이동 및 32프레임 애니메이션 갱신
+  const dx = state.hero.tx - state.hero.x;
+  const dy = state.hero.ty - state.hero.y;
+  const dist = Math.hypot(dx, dy);
+  state.hero.moving = dist > 4;
+  if (state.hero.moving) {
+    const spd = 215 * dt;
+    state.hero.x += (dx / dist) * Math.min(spd, dist);
+    state.hero.y += (dy / dist) * Math.min(spd, dist);
+    updateDirectionState(state.hero, dx, dy);
+    if (Math.random() < 0.35) dustParticles.push({ x: state.hero.x, y: state.hero.y + 28, r: 4, life: 0.35 });
+  }
+  if (state.hero.atkAnim > 0) {
+    state.hero.atkAnim = Math.max(0, state.hero.atkAnim - dt);
+    state.hero.frame = Math.min(7, Math.floor((1 - state.hero.atkAnim / 0.65) * 8));
+  } else if (state.hero.moving) {
+    state.hero.animT += dt;
+    if (state.hero.animT >= 0.085) { state.hero.animT = 0; state.hero.frame = (state.hero.frame + 1) % 8; }
+  } else {
+    state.hero.frame = 0;
+  }
+
+  // S급 태초의 수호 골렘 이동 및 32프레임 애니메이션 갱신
+  let gxTarget = state.hero.x - 62, gyTarget = state.hero.y + 18;
+  if (selectedTarget && selectedTarget.hp > 0) {
+    gxTarget = selectedTarget.x - 42;
+    gyTarget = selectedTarget.y + 10;
+  }
+  const gdx = gxTarget - state.golem.x;
+  const gdy = gyTarget - state.golem.y;
+  const gdist = Math.hypot(gdx, gdy);
+  state.golem.moving = gdist > 4;
+  if (state.golem.moving) {
+    state.golem.x += (gdx / gdist) * Math.min(245 * dt, gdist);
+    state.golem.y += (gdy / gdist) * Math.min(245 * dt, gdist);
+    updateDirectionState(state.golem, gdx, gdy);
+    if (Math.random() < 0.35) dustParticles.push({ x: state.golem.x, y: state.golem.y + 32, r: 6, life: 0.4 });
+  }
+  if (state.golem.atkAnim > 0) {
+    state.golem.atkAnim = Math.max(0, state.golem.atkAnim - dt);
+    state.golem.frame = Math.min(7, Math.floor((1 - state.golem.atkAnim / 0.65) * 8));
+  } else if (state.golem.moving) {
+    state.golem.animT += dt;
+    if (state.golem.animT >= 0.095) { state.golem.animT = 0; state.golem.frame = (state.golem.frame + 1) % 8; }
+  } else {
+    state.golem.frame = 0;
+  }
+
+  // 자동 기본 공격 + 프레임 공격 모션 트리거
+  state._atkClock = (state._atkClock || 0) + dt;
+  if (state._atkClock >= 0.85) {
+    state._atkClock = 0;
+    const target = selectedTarget || enemies.find(en => Math.hypot(en.x - state.golem.x, en.y - state.golem.y) < 130);
+    if (target && target.hp > 0) {
+      if (Math.hypot(target.x - state.golem.x, target.y - state.golem.y) < 145 && state.golemHp > 0) {
+        state.golem.atkAnim = 0.65;
+        state.golem.flip = target.x < state.golem.x;
+        damageEnemy(target, state.golemAtk + state.star * 12, '#93c5fd');
+      }
+      if (Math.hypot(target.x - state.hero.x, target.y - state.hero.y) < 145) {
+        state.hero.atkAnim = 0.65;
+        state.hero.flip = target.x < state.hero.x;
+        damageEnemy(target, state.atk + state.star * 8, '#fde047');
+      }
+      state.companions.forEach(comp => {
+        if (Math.hypot(target.x - state.hero.x, target.y - state.hero.y) < 180) {
+          damageEnemy(target, Math.floor(comp.atk * 0.7), '#86efac');
+        }
+      });
+    }
+  }
+
+  // 100종 몬스터 AI (자율 순찰 배회 + 추격 + 돌진 런지 + 히트 플래시)
+  enemies.forEach(en => {
+    en.atkTimer += dt;
+    en.animPhase += dt * 5.2;
+    if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
+    if (en.lunge > 0) en.lunge = Math.max(0, en.lunge - dt * 3.5);
+
+    if (en.isBossInvasion) {
+      const dGate = Math.hypot(en.x - 0, en.y - 360);
+      if (dGate > 45 && Math.hypot(en.x - state.golem.x, en.y - state.golem.y) > 70) {
+        en.y -= 36 * dt;
+      } else if (en.atkTimer >= 1.2) {
+        en.atkTimer = 0;
+        en.lunge = 1.0;
+        if (Math.hypot(en.x - state.golem.x, en.y - state.golem.y) < 105 && state.golemHp > 0) {
+          state.golemHp = Math.max(0, state.golemHp - en.proto.atk);
+          addFloatText(state.golem.x, state.golem.y - 40, `-${en.proto.atk}`, '#fca5a5');
+        } else {
+          state.gateHp = Math.max(0, state.gateHp - en.proto.atk);
+          document.getElementById('uiGateHp').textContent = state.gateHp;
+          addFloatText(0, 340, `성벽 피격 -${en.proto.atk}`, '#ef4444');
+        }
+      }
+    } else {
+      const dHero = Math.hypot(en.x - state.hero.x, en.y - state.hero.y);
+      if (dHero < 240 && Math.hypot(state.hero.x, state.hero.y) > 950) {
+        en.flip = state.hero.x < en.x;
+        if (dHero > 58) {
+          en.x += ((state.hero.x - en.x) / dHero) * 68 * dt;
+          en.y += ((state.hero.y - en.y) / dHero) * 68 * dt;
+          if (Math.random() < 0.15) dustParticles.push({ x: en.x, y: en.y + 20, r: 3.5, life: 0.3 });
+        } else if (en.atkTimer >= 1.3) {
+          en.atkTimer = 0;
+          en.lunge = 1.0;
+          if (state.golemHp > 0) {
+            const absorbed = Math.ceil(en.proto.atk * 0.8);
+            const heroDmg = Math.max(1, en.proto.atk - absorbed - Math.floor(state.def * 0.3));
+            state.golemHp = Math.max(0, state.golemHp - absorbed);
+            state.hp = Math.max(1, state.hp - heroDmg);
+            addFloatText(state.golem.x, state.golem.y - 35, `🛡️흡수 -${absorbed}`, '#60a5fa');
+          } else {
+            const heroDmg = Math.max(2, en.proto.atk - Math.floor(state.def * 0.3));
+            state.hp -= heroDmg;
+            addFloatText(state.hero.x, state.hero.y - 35, `-${heroDmg}`, '#ef4444');
+            if (state.hp <= 0) {
+              state.hp = state.maxHp;
+              teleportHome();
+              showToast('⚠️ 수호 골렘이 쓰러져 왕세자가 성역으로 긴급 귀환했습니다!');
+            }
+          }
+        }
+      } else {
+        // 비전투 시에도 제자리에 멈춰 있지 않고 서식지 주변을 살아 움직이며 순찰 배회!
+        en.wanderTimer -= dt;
+        if (en.wanderTimer <= 0) {
+          en.wanderTimer = 1.6 + Math.random() * 2.4;
+          en.wanderAng = Math.random() * Math.PI * 2;
+        }
+        const wx = Math.cos(en.wanderAng) * 24 * dt;
+        const wy = Math.sin(en.wanderAng) * 24 * dt;
+        if (Math.hypot((en.x + wx) - en.homeX, (en.y + wy) - en.homeY) < 130) {
+          en.x += wx;
+          en.y += wy;
+          en.flip = wx < 0;
+        } else {
+          en.wanderAng += Math.PI;
+        }
+      }
+    }
+  });
+
+  dustParticles.forEach(p => { p.y -= 8 * dt; p.r += 6 * dt; p.life -= dt; });
+  dustParticles = dustParticles.filter(p => p.life > 0);
+  slashEffects.forEach(s => { s.life -= dt; });
+  slashEffects = slashEffects.filter(s => s.life > 0);
+  floatingTexts.forEach(ft => { ft.y -= 28 * dt; ft.life -= dt; });
+  floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+  document.getElementById('uiLv').textContent = state.lv;
+  const cp = (state.atk + state.golemAtk) * 18 + state.golemMaxHp + state.star * 450;
+  document.getElementById('uiCp').textContent = cp.toLocaleString();
+  document.getElementById('uiGem').textContent = state.gem.toLocaleString();
+  document.getElementById('uiWood').textContent = state.wood.toLocaleString();
+  document.getElementById('uiStone').textContent = state.stone.toLocaleString();
+  document.getElementById('uiMeat').textContent = state.meat.toLocaleString();
+  document.getElementById('uiGolemHp').textContent = `${Math.round((state.golemHp / state.golemMaxHp) * 100)}%`;
+  document.getElementById('uiHpText').textContent = `${state.hp}/${state.maxHp}`;
+  document.getElementById('uiExpText').textContent = `${state.exp}/${state.maxExp}`;
+  document.getElementById('uiDexCount').textContent = Object.keys(state.captured).length;
+  document.getElementById('uiStar').textContent = state.star;
+}
+
+function addFloatText(x, y, text, color) {
+  floatingTexts.push({ x, y, text, color, life: 1.1 });
+}
+
+// ==========================================
+// 9. 2.5D 쿼터뷰 & 다중 프레임/물리 탄성 렌더링
+// ==========================================
+function drawAnimatedSheetActor(sheetImg, fallbackImg, ent, drawW, drawH, yOffset) {
+  if (sheetImg) {
+    const fw = sheetImg.width / 8;
+    const fh = sheetImg.height / 4;
+    const row = ent.atkAnim > 0 ? 2 : ent.dir;
+    const col = ent.frame % 8;
+    ctx.save();
+    if (ent.flip) ctx.scale(-1, 1);
+    ctx.drawImage(sheetImg, col * fw + 4, row * fh + 4, fw - 8, fh - 8, -drawW / 2, yOffset, drawW, drawH);
+    ctx.restore();
+  } else if (fallbackImg) {
+    const bob = ent.moving ? Math.abs(Math.sin(globalClock * 14)) * -6 : Math.sin(globalClock * 4) * -2;
+    ctx.save();
+    if (ent.flip) ctx.scale(-1, 1);
+    ctx.drawImage(fallbackImg, -drawW / 2, yOffset + bob, drawW, drawH);
+    ctx.restore();
+  }
+}
+
+function drawSpriteEntity(en) {
+  const p = en.proto;
+  const size = 74 * p.scale;
+  const phase = en.animPhase || 0;
+  // 살아 숨쉬고 통통 튀며 돌진하는 물리 탄성 계산
+  const bobY = Math.abs(Math.sin(phase)) * -6.5;
+  const stretchX = 1 + Math.cos(phase * 2) * 0.055;
+  const stretchY = 1 - Math.cos(phase * 2) * 0.055;
+  const lungeOffset = (en.lunge || 0) * (en.flip ? -16 : 16);
+
+  ctx.save();
+  ctx.translate(en.x + lungeOffset, en.y);
+
+  // 바닥 그림자 (점프 높이에 연동해 크기 변화)
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(0, size * 0.36, size * (0.36 - Math.abs(bobY) * 0.008), size * 0.13, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(0, bobY);
+  if (en.flip) ctx.scale(-1, 1);
+  ctx.scale(stretchX, stretchY);
+  if (en.hitFlash > 0) ctx.filter = 'brightness(2.3)';
+
+  if (en.useBossSprite && SPRITES.boss) {
+    ctx.drawImage(SPRITES.boss, -size * 0.58, -size * 0.74, size * 1.16, size * 1.16);
+  } else if (p.sheet === 'monsters_all' && SPRITES.monsters_all) {
+    const sw = SPRITES.monsters_all.width / 10;
+    const sh = SPRITES.monsters_all.height / 5;
+    ctx.drawImage(SPRITES.monsters_all, p.col * sw + 4, p.row * sh + 4, sw - 8, sh - 16, -size * 0.5, -size * 0.65, size, size);
+  } else if (p.sheet === 'monsters_blue' && SPRITES.monsters_blue) {
+    const sw = SPRITES.monsters_blue.width / 5;
+    const sh = SPRITES.monsters_blue.height / 3;
+    ctx.drawImage(SPRITES.monsters_blue, p.col * sw + 8, p.row * sh + 8, sw - 16, sh - 22, -size * 0.5, -size * 0.65, size, size);
+  } else if (p.sheet === 'dragons' && SPRITES.dragons) {
+    const sw = SPRITES.dragons.width / 6;
+    const sh = SPRITES.dragons.height / 6;
+    ctx.drawImage(SPRITES.dragons, p.col * sw, p.row * sh, sw, sh, -size * 0.6, -size * 0.7, size * 1.2, size * 1.2);
+  } else {
+    ctx.fillStyle = `hsl(${p.hue}, 65%, 52%)`;
+    ctx.strokeStyle = '#241914';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.roundRect(-size * 0.28, -size * 0.45, size * 0.56, size * 0.65, 14);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  const barW = Math.max(54, size * 0.75);
+  ctx.fillStyle = 'rgba(0,0,0,0.7)';
+  ctx.fillRect(-barW / 2, -size * 0.78 + bobY * 0.4, barW, 7);
+  ctx.fillStyle = en.isBossInvasion ? '#ef4444' : '#22c55e';
+  ctx.fillRect(-barW / 2 + 1, -size * 0.78 + 1 + bobY * 0.4, (barW - 2) * Math.max(0, en.hp / en.maxHp), 5);
+
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = '#000';
+  ctx.lineWidth = 3;
+  const label = `Lv.${p.lv} ${p.name}`;
+  ctx.strokeText(label, 0, -size * 0.84 + bobY * 0.4);
+  ctx.fillText(label, 0, -size * 0.84 + bobY * 0.4);
+  ctx.restore();
+}
+
+function render() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(CAM_ZOOM, CAM_ZOOM);
+  ctx.translate(-state.hero.x, -state.hero.y);
+
+  const viewW = W / CAM_ZOOM;
+  const viewH = H / CAM_ZOOM;
+  const tileSize = 160;
+  const startX = Math.floor((state.hero.x - viewW / 2) / tileSize) * tileSize - tileSize;
+  const endX = state.hero.x + viewW / 2 + tileSize;
+  const startY = Math.floor((state.hero.y - viewH / 2) / tileSize) * tileSize - tileSize;
+  const endY = state.hero.y + viewH / 2 + tileSize;
+
+  for (let gx = startX; gx < endX; gx += tileSize) {
+    for (let gy = startY; gy < endY; gy += tileSize) {
+      const isAlt = ((Math.abs(gx / tileSize) + Math.abs(gy / tileSize)) % 2) === 0;
+      const dOrigin = Math.hypot(gx, gy);
+      if (dOrigin < 900) {
+        ctx.fillStyle = isAlt ? '#6aa154' : '#5e9249';
+      } else {
+        const r = REALMS[state.activeRealm];
+        ctx.fillStyle = isAlt ? r.bg : r.grid;
+      }
+      ctx.fillRect(gx, gy, tileSize, tileSize);
+    }
+  }
+
+  // 왕국 성역 외곽 성벽
+  ctx.strokeStyle = '#d6c7a9';
+  ctx.lineWidth = 16;
+  ctx.strokeRect(-430, -370, 860, 740);
+
+  // 중앙 석조 대성채 (castle_keep.png)
+  if (SPRITES.castle) {
+    ctx.drawImage(SPRITES.castle, -185, -330, 370, 350);
+  }
+
+  // 영지 내정 시설 4종
+  state.facilities.forEach(f => {
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    ctx.fillStyle = 'rgba(92, 45, 16, 0.92)'; ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(-54, -24, 108, 48, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${f.icon} ${f.name} Lv.${f.lv}`, 0, 4);
+    ctx.restore();
+  });
+
+  // 왕실 보급 마차 (supply_wagon.png)
+  if (SPRITES.wagon) {
+    ctx.drawImage(SPRITES.wagon, 190, 80, 115, 115);
+  }
+  ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText('🛒 왕실 보급마차 (클릭 회수)', 245, 76);
+  ctx.fillText('🛒 왕실 보급마차 (클릭 회수)', 245, 76);
+
+  // 발밑 흙먼지 파티클
+  dustParticles.forEach(p => {
+    ctx.fillStyle = `rgba(235, 225, 200, ${Math.min(0.65, p.life * 1.5)})`;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 왕국 시민 4종 렌더링 (살아 움직이는 일꾼·광부·근위병·상인)
+  CITIZENS.forEach(c => {
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    const bob = c.frame === 1 ? -3 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(0, 22, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+    if (SPRITES.citizens_sheet) {
+      const cw = SPRITES.citizens_sheet.width / 4;
+      const ch = SPRITES.citizens_sheet.height / 2;
+      const col = c.colBase + c.frame;
+      ctx.save();
+      if (c.flip) ctx.scale(-1, 1);
+      ctx.drawImage(SPRITES.citizens_sheet, col * cw + 6, c.row * ch + 6, cw - 12, ch - 12, -32, -46 + bob, 64, 70);
+      ctx.restore();
+    }
+    ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2.5;
+    ctx.strokeText(c.role, 0, -48 + bob);
+    ctx.fillText(c.role, 0, -48 + bob);
+    ctx.restore();
+  });
+
+  // 100종 몬스터 렌더링
+  enemies.forEach(drawSpriteEntity);
+
+  // 동행 포획 신수 렌더링
+  state.companions.forEach((comp, idx) => {
+    const cx = state.hero.x + (idx + 1) * 52;
+    const cy = state.hero.y + 18;
+    drawSpriteEntity({ proto: { ...comp, scale: 0.72 }, x: cx, y: cy, hp: 100, maxHp: 100, animPhase: globalClock * 6 + idx, flip: state.hero.flip });
+  });
+
+  // S급 태초의 수호 골렘 (32프레임 시트 연동!)
+  ctx.save();
+  ctx.translate(state.golem.x, state.golem.y);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 34, 34, 12, 0, 0, Math.PI * 2); ctx.fill();
+  drawAnimatedSheetActor(SPRITES.golem_sheet, SPRITES.pet_golem, state.golem, 114, 114, -76);
+  ctx.fillStyle = '#93c5fd'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 11.5px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText('🗿 태초의 수호 골렘 [S]', 0, -80);
+  ctx.fillText('🗿 태초의 수호 골렘 [S]', 0, -80);
+  ctx.restore();
+
+  // 주인공 올림푸스 왕세자 (32프레임 시트 연동!)
+  ctx.save();
+  ctx.translate(state.hero.x, state.hero.y);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath(); ctx.ellipse(0, 30, 24, 9, 0, 0, Math.PI * 2); ctx.fill();
+  drawAnimatedSheetActor(SPRITES.hero_sheet, SPRITES.hero_prince, state.hero, 94, 96, -66);
+  ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+  ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+  ctx.strokeText(`👑 Lv.${state.lv} 올림푸스 왕세자`, 0, -70);
+  ctx.fillText(`👑 Lv.${state.lv} 올림푸스 왕세자`, 0, -70);
+  ctx.restore();
+
+  // 스킬 충격파/검기 이펙트
+  slashEffects.forEach(s => {
+    ctx.save();
+    ctx.strokeStyle = s.color;
+    ctx.lineWidth = 5;
+    ctx.globalAlpha = Math.max(0, s.life * 2);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * (1.2 - s.life), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // 플로팅 전투 텍스트
+  floatingTexts.forEach(ft => {
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ft.color;
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 3;
+    ctx.strokeText(ft.text, ft.x, ft.y);
+    ctx.fillText(ft.text, ft.x, ft.y);
+  });
+
+  ctx.restore();
+}
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+// ==========================================
+// 10. UI 접기 및 모달 렌더링
+// ==========================================
+function toggleTopHud() {
+  state.topCollapsed = !state.topCollapsed;
+  document.getElementById('topLeftCard').classList.toggle('hidden', state.topCollapsed);
+  document.getElementById('btnToggleTop').textContent = state.topCollapsed ? '▼ 상단펼치기' : '▲ 상단접기';
+}
+function toggleBottomDock() {
+  state.bottomCollapsed = !state.bottomCollapsed;
+  document.getElementById('bottomDock').classList.toggle('hidden', state.bottomCollapsed);
+  document.getElementById('btnToggleBottom').textContent = state.bottomCollapsed ? '▲ 메뉴펼치기' : '▼ 메뉴접기';
+}
+function toggleCleanView() {
+  state.cleanView = !state.cleanView;
+  document.getElementById('topLeftCard').classList.toggle('hidden', state.cleanView);
+  document.getElementById('rightDock').classList.toggle('hidden', state.cleanView);
+  document.getElementById('bottomHud').classList.toggle('hidden', state.cleanView);
+  document.getElementById('btnCleanView').textContent = state.cleanView ? '👁️ UI복구' : '👁️ 시야확보';
+}
+function closeModals() {
+  document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open'));
+}
+function openModal(id) {
+  closeModals();
+  if (id === 'realmModal') {
+    document.getElementById('realmList').innerHTML = REALMS.map(r => `
+      <div class="item-card" style="text-align:left; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+        <div><b>${r.name}</b> <span style="color:#fde047;">(Lv.${r.minLv}~${r.maxLv})</span><br><small style="color:#94a3b8;">${r.desc}</small></div>
+        <button class="btn-pill btn-gold" onclick="warpRealm(${r.id})">차원 이동</button>
+      </div>
+    `).join('');
+  } else if (id === 'dexModal') {
+    document.getElementById('dexGrid').innerHTML = MONSTERS_100.map(m => {
+      const cnt = state.captured[m.id] || 0;
+      return `<div class="item-card" style="border-color:${cnt > 0 ? '#4ade80' : '#334155'}">
+        <div style="font-size:11px; color:#fde047;">Lv.${m.lv}</div>
+        <div style="font-weight:bold; margin:2px 0;">${m.name}</div>
+        <div style="font-size:11px; color:${cnt > 0 ? '#86efac' : '#64748b'};">${cnt > 0 ? `포획 보유: ${cnt}마리` : '미포획'}</div>
+      </div>`;
+    }).join('');
+  } else if (id === 'forgeModal') {
+    const cost = (state.star + 1) * 40;
+    const rate = Math.max(20, 95 - state.star * 3);
+    document.getElementById('forgeBody').innerHTML = `
+      <div class="item-card" style="margin-bottom:10px;">
+        <h3 style="color:#fde047;">현재 왕실 무구 & 골렘 코어: +${state.star}성</h3>
+        <p style="margin:6px 0;">성공 확률: <b>${rate}%</b> | 필요 다이아: <b>💎 ${cost}</b></p>
+        <button class="btn-pill btn-gold" onclick="doStarForce(${cost}, ${rate})">⚒️ 스타포스 강화 실행</button>
+      </div>
+    `;
+  } else if (id === 'kingdomModal') {
+    document.getElementById('kingdomBody').innerHTML = state.facilities.map((f, i) => `
+      <div class="item-card" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left;">
+        <div><b>${f.icon} ${f.name} (Lv.${f.lv})</b><br><small>3초당 생산량 증가</small></div>
+        <button class="btn-pill btn-green" onclick="upgradeFacility(${i})">증축 (🪵${f.lv * 50} 🪨${f.lv * 40})</button>
+      </div>
+    `).join('');
+  } else if (id === 'warModal') {
+    document.getElementById('warBody').innerHTML = `
+      <div class="item-card" style="border-color:#facc15; margin-bottom:10px;">
+        <b>⚡ 최종 결전: 올림푸스 최고신 제우스 (권장 Lv.95+)</b><br>
+        <button class="btn-pill btn-red" style="margin-top:6px;" onclick="challengeZeus()">⚡ 제우스 신살 도전</button>
+      </div>
+      <div class="grid-list">${state.rivals.map(rv => `
+        <div class="item-card">
+          <b>${rv.name}</b><br><small>Lv.${rv.lv}</small><br>
+          <button class="btn-pill ${rv.conquered ? 'btn-green' : 'btn-gold'}" style="margin-top:4px;" onclick="conquerRival(${rv.id})">${rv.conquered ? '정복 완료' : '원정 공성'}</button>
+        </div>
+      `).join('')}</div>
+    `;
+  }
+  document.getElementById(id).classList.add('open');
+}
+
+function warpRealm(id) {
+  const r = REALMS[id];
+  state.hero.x = r.cx; state.hero.y = r.cy; state.hero.tx = r.cx; state.hero.ty = r.cy;
+  state.golem.x = r.cx - 60; state.golem.y = r.cy + 20;
+  closeModals();
+  showToast(`🧭 [${r.name}] 대륙으로 차원 이동했습니다!`);
+}
+function doStarForce(cost, rate) {
+  if (state.star >= 25) { showToast('이미 최대 강화(+25성)입니다!'); return; }
+  if (state.gem < cost) { showToast('다이아(💎)가 부족합니다.'); return; }
+  state.gem -= cost;
+  if (Math.random() * 100 < rate) {
+    state.star++;
+    state.atk += 15; state.golemAtk += 25; state.golemMaxHp += 250; state.golemHp = state.golemMaxHp;
+    showToast(`✨ 스타포스 강화 성공! +${state.star}성 달성!`);
+  } else {
+    showToast('💥 강화에 실패했습니다. (등급 유지)');
+  }
+  openModal('forgeModal');
+}
+function upgradeFacility(i) {
+  const f = state.facilities[i];
+  const wCost = f.lv * 50, sCost = f.lv * 40;
+  if (state.wood < wCost || state.stone < sCost) { showToast('목재 또는 석재가 부족합니다.'); return; }
+  state.wood -= wCost; state.stone -= sCost;
+  f.lv++;
+  if (f.res === 'atk') { state.atk += 8; state.golemAtk += 12; }
+  showToast(`🏛️ ${f.name} Lv.${f.lv} 증축 완료!`);
+  openModal('kingdomModal');
+}
+function conquerRival(id) {
+  const rv = state.rivals.find(r => r.id === id);
+  if (!rv || rv.conquered) return;
+  if (state.lv + state.star < rv.lv) { showToast(`전력이 부족합니다! 권장 레벨+강화 합계 ${rv.lv} 이상`); return; }
+  rv.conquered = true;
+  state.gem += rv.lv * 15;
+  showToast(`🚩 [${rv.name}] 성채 함락 성공! 조공 다이아 +${rv.lv * 15}`);
+  openModal('warModal');
+}
+function challengeZeus() {
+  if (state.lv < 90) { showToast('올림푸스 주신 제우스에게 도전하려면 최소 Lv.90 이상이 필요합니다!'); return; }
+  state.zeusDefeated = true;
+  state.gem += 5000;
+  showToast('👑 올림푸스 최고신 제우스를 굴복시키고 삼계의 패권을 장악했습니다!');
+  closeModals();
+}
+function saveGame() {
+  localStorage.setItem('olympus_rpg_v42', JSON.stringify(state));
+  showToast('💾 현재 왕국과 100대 신수 도감이 안전하게 저장되었습니다.');
+}
+function exportSave() {
+  const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+  navigator.clipboard?.writeText(code);
+  prompt('아래 세이브 코드를 복사해 보관하세요:', code);
+}
+function importSave() {
+  const code = prompt('불러올 세이브 코드를 붙여넣으세요:');
+  if (!code) return;
+  try {
+    const loaded = JSON.parse(decodeURIComponent(escape(atob(code))));
+    Object.assign(state, loaded);
+    showToast('📥 세이브 데이터를 성공적으로 불러왔습니다!');
+  } catch (e) { showToast('유효하지 않은 세이브 코드입니다.'); }
+}
+try {
+  const saved = localStorage.getItem('olympus_rpg_v42');
+  if (saved) Object.assign(state, JSON.parse(saved));
+} catch (e) {}
+</script>
+</body>
+</html>
